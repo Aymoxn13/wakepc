@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake My PC</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#0b1020; color:#e8ecf8;
+         display:flex; flex-direction:column; align-items:center; justify-content:center;
+         min-height:100vh; margin:0; padding:24px; box-sizing:border-box; }
+  h1 { font-weight:600; letter-spacing:.02em; }
+  button#wake { font-size:1.6rem; padding:1.2rem 3rem; border:0; border-radius:16px;
+    background:#2f6fed; color:white; cursor:pointer; }
+  button#wake:active { transform:scale(.98); }
+  button#wake:disabled { opacity:.5; }
+  #status { margin-top:1.2rem; min-height:1.5em; opacity:.85; text-align:center; }
+  details { margin-top:2.5rem; width:min(480px,100%); opacity:.9; }
+  label { display:block; margin:.8rem 0 .3rem; font-size:.9rem; }
+  input { width:100%; padding:.7rem; border-radius:10px; border:1px solid #334;
+          background:#141a30; color:#e8ecf8; box-sizing:border-box; }
+  button#save { margin-top:1rem; padding:.7rem 1.4rem; border:0; border-radius:10px;
+    background:#24304f; color:#e8ecf8; cursor:pointer; }
+</style>
+</head>
+<body>
+  <h1>Wake My PC</h1>
+  <button id="wake">WAKE PC</button>
+  <div id="status"></div>
+  <details>
+    <summary>Setup (once)</summary>
+    <label>Topic (from the home-phone app)</label>
+    <input id="topic" autocomplete="off" spellcheck="false">
+    <label>Token (from the home-phone app)</label>
+    <input id="token" autocomplete="off" spellcheck="false">
+    <button id="save">Save on this device</button>
+    <p>Stored only in this browser's local storage. Never put the
+       topic or token in the GitHub repo itself.</p>
+  </details>
+<script>
+  const $ = id => document.getElementById(id);
+  $("topic").value = localStorage.getItem("wol_topic") || "";
+  $("token").value = localStorage.getItem("wol_token") || "";
+  $("save").onclick = () => {
+    localStorage.setItem("wol_topic", $("topic").value.trim());
+    localStorage.setItem("wol_token", $("token").value.trim());
+    $("status").textContent = "Saved.";
+  };
+  $("wake").onclick = async () => {
+    const topic = localStorage.getItem("wol_topic");
+    const token = localStorage.getItem("wol_token");
+    if (!topic || !token) {
+      $("status").textContent = "Open Setup below and save your topic + token first.";
+      return;
+    }
+    $("wake").disabled = true;
+    $("status").textContent = "Sending wake signal...";
+    try {
+      const r = await fetch("https://ntfy.sh/" + encodeURIComponent(topic), {
+        method: "POST", body: token
+      });
+      $("status").textContent = r.ok
+        ? "Signal sent. Your PC should be waking up."
+        : "Relay rejected the signal (" + r.status + ").";
+    } catch (e) {
+      $("status").textContent = "Network error: " + e.message;
+    } finally {
+      $("wake").disabled = false;
+    }
+  };
+</script>
+</body>
+</html>
